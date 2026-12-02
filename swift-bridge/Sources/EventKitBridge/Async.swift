@@ -16,6 +16,22 @@ private func ekrAsyncFail(
 //   result null            + error null  →  granted = false (denied, no error)
 //   result null            + error cstr  →  error string
 
+private func ekrAccessCompletion(
+    retaining eventStore: EKEventStore,
+    _ cb: @escaping @convention(c) (UnsafeRawPointer?, UnsafePointer<CChar>?, UnsafeMutableRawPointer) -> Void,
+    _ ctx: UnsafeMutableRawPointer
+) -> EKEventStoreRequestAccessCompletionHandler {
+    { granted, error in
+        withExtendedLifetime(eventStore) {
+            if let error {
+                ekrAsyncFail(error, cb, ctx)
+            } else {
+                cb(granted ? UnsafeRawPointer(bitPattern: 1) : nil, nil, ctx)
+            }
+        }
+    }
+}
+
 // ── requestFullAccessToEvents ─────────────────────────────────────────────────
 
 @_cdecl("ek_store_request_full_access_events_async")
@@ -29,19 +45,12 @@ public func ek_store_request_full_access_events_async(
         return
     }
     let eventStore = ekrBorrow(store, as: EKEventStore.self)
-    Task {
-        do {
-            let granted: Bool
-            if #available(macOS 14.0, *) {
-                granted = try await eventStore.requestFullAccessToEvents()
-            } else {
-                granted = await withCheckedContinuation { cont in
-                    eventStore.requestAccess(to: .event) { g, _ in cont.resume(returning: g) }
-                }
-            }
-            cb(granted ? UnsafeMutableRawPointer(bitPattern: 1) : nil, nil, ctx)
-        } catch {
-            ekrAsyncFail(error, cb, ctx)
+    let completion = ekrAccessCompletion(retaining: eventStore, cb, ctx)
+    if #available(macOS 14.0, *) {
+        eventStore.requestFullAccessToEvents(completion: completion)
+    } else {
+        eventStore.requestAccess(to: .event) { granted, _ in
+            completion(granted, nil)
         }
     }
 }
@@ -59,19 +68,12 @@ public func ek_store_request_full_access_reminders_async(
         return
     }
     let eventStore = ekrBorrow(store, as: EKEventStore.self)
-    Task {
-        do {
-            let granted: Bool
-            if #available(macOS 14.0, *) {
-                granted = try await eventStore.requestFullAccessToReminders()
-            } else {
-                granted = await withCheckedContinuation { cont in
-                    eventStore.requestAccess(to: .reminder) { g, _ in cont.resume(returning: g) }
-                }
-            }
-            cb(granted ? UnsafeMutableRawPointer(bitPattern: 1) : nil, nil, ctx)
-        } catch {
-            ekrAsyncFail(error, cb, ctx)
+    let completion = ekrAccessCompletion(retaining: eventStore, cb, ctx)
+    if #available(macOS 14.0, *) {
+        eventStore.requestFullAccessToReminders(completion: completion)
+    } else {
+        eventStore.requestAccess(to: .reminder) { granted, _ in
+            completion(granted, nil)
         }
     }
 }
@@ -89,19 +91,12 @@ public func ek_store_request_write_only_access_events_async(
         return
     }
     let eventStore = ekrBorrow(store, as: EKEventStore.self)
-    Task {
-        do {
-            let granted: Bool
-            if #available(macOS 14.0, *) {
-                granted = try await eventStore.requestWriteOnlyAccessToEvents()
-            } else {
-                granted = await withCheckedContinuation { cont in
-                    eventStore.requestAccess(to: .event) { g, _ in cont.resume(returning: g) }
-                }
-            }
-            cb(granted ? UnsafeMutableRawPointer(bitPattern: 1) : nil, nil, ctx)
-        } catch {
-            ekrAsyncFail(error, cb, ctx)
+    let completion = ekrAccessCompletion(retaining: eventStore, cb, ctx)
+    if #available(macOS 14.0, *) {
+        eventStore.requestWriteOnlyAccessToEvents(completion: completion)
+    } else {
+        eventStore.requestAccess(to: .event) { granted, _ in
+            completion(granted, nil)
         }
     }
 }

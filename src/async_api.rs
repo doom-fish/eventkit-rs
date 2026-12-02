@@ -193,8 +193,8 @@ impl AsyncEventStore {
 
     /// Request full calendar-events read+write access asynchronously.
     ///
-    /// On macOS 14.0+ delegates to `requestFullAccessToEvents() async throws`;
-    /// on earlier systems falls back to the completion-handler variant.
+    /// On macOS 14.0 and later, calls `requestFullAccessToEvents(completion:)`.
+    /// On macOS 13, calls `requestAccess(to:completion:)` for events.
     pub fn request_full_access_to_events(&self) -> RequestAccessFuture {
         let (future, ctx) = AsyncCompletion::create();
         unsafe {
@@ -209,7 +209,8 @@ impl AsyncEventStore {
 
     /// Request full reminders read+write access asynchronously.
     ///
-    /// On macOS 14.0+ delegates to `requestFullAccessToReminders() async throws`.
+    /// On macOS 14.0 and later, calls `requestFullAccessToReminders(completion:)`.
+    /// On macOS 13, calls `requestAccess(to:completion:)` for reminders.
     pub fn request_full_access_to_reminders(&self) -> RequestAccessFuture {
         let (future, ctx) = AsyncCompletion::create();
         unsafe {
@@ -224,8 +225,8 @@ impl AsyncEventStore {
 
     /// Request write-only calendar-events access asynchronously.
     ///
-    /// On macOS 14.0+ delegates to `requestWriteOnlyAccessToEvents() async throws`;
-    /// falls back to full-access on earlier systems.
+    /// On macOS 14.0 and later, calls `requestWriteOnlyAccessToEvents(completion:)`.
+    /// On macOS 13, requests full access with `requestAccess(to:completion:)`.
     pub fn request_write_only_access_to_events(&self) -> RequestAccessFuture {
         let (future, ctx) = AsyncCompletion::create();
         unsafe {

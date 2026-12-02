@@ -9,6 +9,20 @@ See [`COVERAGE.md`](COVERAGE.md) for the API matrix, the adapted representations
 - macOS 13 or later; the Swift bridge's deployment target is macOS 13.
 - The full-access and write-only access requests need macOS 14. On macOS 13 they fall back to `requestAccessToEntityType:completion:`.
 
+Build an `x86_64` macOS binary with a deployment target of macOS 13.0 or later. Rust builds
+`x86_64` macOS binaries for macOS 10.12 by default. With that target, the binary loads the Swift runtime
+through `@rpath` and stops at launch with an error such as
+`Library not loaded: @rpath/libswiftCore.dylib`. Set `MACOSX_DEPLOYMENT_TARGET=13.0` in the
+environment, or set it for the project in `.cargo/config.toml`:
+
+```toml
+[env]
+MACOSX_DEPLOYMENT_TARGET = "13.0"
+```
+
+Cargo does not link the binary again when only this variable changes, so run `cargo clean`
+after you set it.
+
 ## Installation
 
 ```toml
